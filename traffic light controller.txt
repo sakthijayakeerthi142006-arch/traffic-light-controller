@@ -1,0 +1,127 @@
+`timescale 1ns/1ps
+
+module traffic_controller(
+    input clk,
+    input reset,
+
+    output reg [2:0] north,
+    output reg [2:0] south,
+    output reg [2:0] east,
+    output reg [2:0] west
+);
+
+// Light coding
+parameter RED    = 3'b100;
+parameter YELLOW = 3'b010;
+parameter GREEN  = 3'b001;
+
+
+// FSM states
+parameter NS_GREEN  = 2'b00;
+parameter NS_YELLOW = 2'b01;
+parameter EW_GREEN  = 2'b10;
+parameter EW_YELLOW = 2'b11;
+
+
+reg [1:0] state;
+reg [3:0] counter;
+
+
+// State transition
+always @(posedge clk or posedge reset)
+begin
+    if(reset)
+    begin
+        state <= NS_GREEN;
+        counter <= 0;
+    end
+
+    else
+    begin
+        if(counter == 4'd9)
+        begin
+            counter <= 0;
+
+            case(state)
+
+                NS_GREEN:
+                    state <= NS_YELLOW;
+
+                NS_YELLOW:
+                    state <= EW_GREEN;
+
+                EW_GREEN:
+                    state <= EW_YELLOW;
+
+                EW_YELLOW:
+                    state <= NS_GREEN;
+
+                default:
+                    state <= NS_GREEN;
+
+            endcase
+        end
+
+        else
+        begin
+            counter <= counter + 1;
+        end
+    end
+end
+
+
+
+// Output decoder
+always @(state)
+begin
+
+    // Default condition
+    north = RED;
+    south = RED;
+    east  = RED;
+    west  = RED;
+
+
+    case(state)
+
+        NS_GREEN:
+        begin
+            north = GREEN;
+            south = GREEN;
+        end
+
+
+        NS_YELLOW:
+        begin
+            north = YELLOW;
+            south = YELLOW;
+        end
+
+
+        EW_GREEN:
+        begin
+            east = GREEN;
+            west = GREEN;
+        end
+
+
+        EW_YELLOW:
+        begin
+            east = YELLOW;
+            west = YELLOW;
+        end
+
+
+        default:
+        begin
+            north = RED;
+            south = RED;
+            east  = RED;
+            west  = RED;
+        end
+
+    endcase
+
+end
+
+endmodule
